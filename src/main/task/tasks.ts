@@ -16,11 +16,15 @@ export function addTasks(title: string, maxLength: number) {
   return db.insert(tasks).values({ title: titleLimit }).returning().get()
 }
 export function toggleTask(id: number) {
-  const taskId = db.select().from(tasks).where(eq(tasks.id, id)).get()
+  const task = db.select().from(tasks).where(eq(tasks.id, id)).get()
 
-  if (!taskId?.done) {
+  if (task === undefined) {
     throw new Error('Task not found')
   }
 
-  return db.update(tasks).set({ done: !taskId.done }).where(eq(tasks.id, id)).returning().get()
+  return db.update(tasks).set({ done: !task.done }).where(eq(tasks.id, id)).returning().get()
+}
+
+export function clearFinished() {
+  return db.delete(tasks).where(eq(tasks.done, true)).run()
 }
