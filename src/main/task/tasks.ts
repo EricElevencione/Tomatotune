@@ -5,16 +5,22 @@ import { asc, eq } from 'drizzle-orm'
 export function listTasks() {
   return db.select().from(tasks).orderBy(asc(tasks.added_date), asc(tasks.id)).all()
 }
-export function addTasks(title: string, maxLength: number) {
+
+export function addTask(title: string) {
   const trimmedTitle = title.trim()
-  const titleLimit = trimmedTitle.slice(0, maxLength)
+  const maxLength = 50
 
   if (trimmedTitle === '') {
     throw new Error('Task title is required')
   }
 
-  return db.insert(tasks).values({ title: titleLimit }).returning().get()
+  if (title.length > maxLength) {
+    throw new Error(`Task title cannot exceed ${maxLength} characters`)
+  }
+
+  return db.insert(tasks).values({ title: trimmedTitle }).returning().get()
 }
+
 export function toggleTask(id: number) {
   const task = db.select().from(tasks).where(eq(tasks.id, id)).get()
 

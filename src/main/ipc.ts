@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm'
 import path from 'node:path'
 import { app } from 'electron'
 import * as fs from 'node:fs'
+import { addTask, clearFinished, listTasks, toggleTask } from './task/tasks'
 
 ipcMain.handle('tracks:import', async () => {
   const result = await importTracks()
@@ -32,4 +33,24 @@ ipcMain.handle('tracks:remove', async (_event, id: number) => {
   const filePath = path.join(dir, rowById.file_name)
   // then delete it
   await fs.promises.rm(filePath, { force: true })
+})
+
+ipcMain.handle('tasks:add', async (_event, title: string) => {
+  const add = await addTask(title)
+  return add
+})
+
+ipcMain.handle('tasks:clearFinished', async () => {
+  const clear = await clearFinished()
+  return clear
+})
+
+ipcMain.handle('tasks:list', async () => {
+  const list = await listTasks()
+  return list
+})
+
+ipcMain.handle('tasks:toggle', async (_event, id: number) => {
+  const toggle = await toggleTask(id)
+  return toggle
 })

@@ -1,8 +1,5 @@
-Main-side functions, in tasks/tasks.ts.
+IPC and preload, in ipc.ts, preload/index.ts, and preload/index.d.ts.
 
-- List: return all tasks in creation order.
-- Add: trim the title, reject empty strings, cap the length, insert, and return the saved row.
-- Toggle: take an id, flip done, and return the updated row.
-- Clear finished: delete every row where done is true.
-- Drizzle with better-sqlite3 is synchronous, so finish each query with .all(), .get(), or .run().
-- Result: the four functions work from a quick test.
+- Use ipcMain.handle in the main process and ipcRenderer.invoke in preload, because these return promises.
+- Expose four named actions, and add their types to index.d.ts, or TypeScript will complain that the methods don't exist on window.api.
+  Result: window.api.listTasks() works from the renderer.

@@ -7,7 +7,12 @@ const api = {
 
   removeTrack: (id: number) => ipcRenderer.invoke('tracks:remove', id),
 
-  getTracks: () => ipcRenderer.invoke('tracks:list')
+  getTracks: () => ipcRenderer.invoke('tracks:list'),
+
+  listTasks: () => ipcRenderer.invoke('tasks:list'),
+  addTask: (title: string) => ipcRenderer.invoke('tasks:add', title),
+  toggleTask: (id: number) => ipcRenderer.invoke('tasks:toggle', id),
+  clearFinished: () => ipcRenderer.invoke('tasks:clearFinished')
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to
