@@ -1,5 +1,5 @@
-IPC and preload, in ipc.ts, preload/index.ts, and preload/index.d.ts.
+The hook, in useTasks.ts.
 
-- Use ipcMain.handle in the main process and ipcRenderer.invoke in preload, because these return promises.
-- Expose four named actions, and add their types to index.d.ts, or TypeScript will complain that the methods don't exist on window.api.
-  Result: window.api.listTasks() works from the renderer.
+- Load the list once on mount with useEffect.
+- Add appends the returned row, toggle replaces the matching row with the returned one, and clear finished filters out the done tasks from state.
+- Return the tasks and the three actions.
