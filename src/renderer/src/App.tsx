@@ -4,6 +4,7 @@ import { formatTime } from './utils/formatTime'
 import ClockDial from './components/ClockDial'
 import Player from './components/Player'
 import MusicLibrary from './components/MusicLibrary'
+import TaskList from './components/TaskList'
 import { usePlayer } from './hooks/usePlayer'
 
 export default function App(): React.JSX.Element {
@@ -19,13 +20,6 @@ export default function App(): React.JSX.Element {
   const [endTime, setEndtime] = useState<number | null>(null)
   const [remainingSeconds, setRemainingSecond] = useState(0)
   const [remainingMs, setRemainingMs] = useState<number>(0)
-
-  // Mock tasks for the Task placeholder card matching the design
-  const [tasks, setTasks] = useState([
-    { id: 1, label: 'Design', completed: false },
-    { id: 2, label: 'Web development', completed: false },
-    { id: 3, label: 'Social media content', completed: false }
-  ])
 
   const seconds = minutes * 60
   const isRunning = endTime !== null && !isPaused
@@ -81,10 +75,6 @@ export default function App(): React.JSX.Element {
     setEndtime(null)
     setIsPaused(false)
     setRemainingMs(0)
-  }
-
-  function toggleTask(id: number): void {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)))
   }
 
   return (
@@ -267,70 +257,8 @@ export default function App(): React.JSX.Element {
                 {/* Music Player Card */}
                 <Player player={player} onOpenLibrary={() => setActiveTab('music')} />
 
-                {/* Task Placeholder Card */}
-                <section className="flex flex-col rounded-2xl border border-white/[0.06] bg-[#1e1e24] p-4 min-h-[220px]">
-                  <div className="mb-2 flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-white">Task</h2>
-                    <button
-                      title="Add task"
-                      className="flex h-6 w-6 items-center justify-center rounded-full border border-[#e26d6d]/50 text-[#e26d6d] hover:bg-[#e26d6d]/10 transition"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="h-3 w-3"
-                      >
-                        <path d="M12 5v14" />
-                        <path d="M5 12h14" />
-                      </svg>
-                    </button>
-                  </div>
-
-                  <ul className="flex-1 space-y-2 pt-1">
-                    {tasks.map((task) => (
-                      <li
-                        key={task.id}
-                        onClick={() => toggleTask(task.id)}
-                        className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 transition hover:bg-white/[0.03]"
-                      >
-                        <div
-                          className={`flex h-4 w-4 items-center justify-center rounded border transition ${
-                            task.completed
-                              ? 'border-[#e26d6d] bg-[#e26d6d] text-white'
-                              : 'border-white/20 bg-white/5'
-                          }`}
-                        >
-                          {task.completed && (
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              viewBox="0 0 20 20"
-                              fill="currentColor"
-                              className="h-3 w-3"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                          )}
-                        </div>
-                        <span
-                          className={`text-xs transition ${
-                            task.completed ? 'text-white/30 line-through' : 'text-white/70'
-                          }`}
-                        >
-                          {task.label}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
+                {/* Task Card */}
+                <TaskList />
               </div>
             </div>
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 
 type Task = Awaited<ReturnType<Window['api']['listTasks']>>[number]
 
@@ -11,36 +11,43 @@ export type Tasks = {
 }
 
 export function useTasks() {
-  const [addTasks, setAddTask] = useState<Task[]>([])
-  //   const [taskToggle, setTaskToggle] =
+  const [tasks, setTasks] = useState<Task[]>([])
+
+  useEffect(() => {
+    async function loadTasks() {
+      const result = await window.api.listTasks()
+      setTasks(result)
+    }
+
+    loadTasks()
+  }, [])
 
   async function addTask(title: string): Promise<void> {
     const task = await window.api.addTask(title)
-    setAddTask([...addTasks, task])
+    setTasks([...tasks, task])
   }
 
-  async function handleToggle(id: number): Promise<void> {
+  async function toggleTask(id: number): Promise<void> {
     // get the id of the task
     const updatedTask = await window.api.toggleTask(id)
 
-    // set, sets every prev task as a starting point then we map and if the id is
-    // match with updated id use the updated task if not then the prev task
-    setAddTask((prevTasks) =>
+    // gets all of the previous task then if the task id is equals to tasks that
+    // we get, then update the task done
+    setTasks((prevTasks) =>
       prevTasks.map((task) => (task.id === updatedTask.id ? updatedTask : task))
     )
   }
 
-  useEffect(() => {
-    let ignore = false
-    void window.api.getTracks().then((result) => {
-      if (!ignore) {
-        setTracks(result)
-      }
-    })
-    return () => {
-      ignore = true
-    }
-  }, [])
+  async function clearFinished(): Promise<void> {
+    await window.api.clearFinished()
 
-  return { addTask, handleToggle }
+    setTasks((prevTasks) => prevTasks.filter((task) => !task.done))
+  }
+
+  return {
+    tasks,
+    addTask,
+    toggleTask,
+    clearFinished
+  }
 }
