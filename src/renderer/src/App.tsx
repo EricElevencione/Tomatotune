@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import DurationPicker from './components/DurationPicker'
 import { formatTime } from './utils/formatTime'
 import ClockDial from './components/ClockDial'
@@ -6,6 +6,7 @@ import Player from './components/Player'
 import MusicLibrary from './components/MusicLibrary'
 import TaskList from './components/TaskList'
 import { usePlayer } from './hooks/usePlayer'
+import { useAlarm } from './hooks/useAlarm'
 
 export default function App(): React.JSX.Element {
   // Navigation active tab
@@ -13,13 +14,16 @@ export default function App(): React.JSX.Element {
 
   // Lifted audio player hook — keeps music playing continuously across view switches
   const player = usePlayer()
+  const { start: startAlarm, stop: stopAlarm } = useAlarm()
 
   // Pomodoro timer state
   const [minutes, setMinutes] = useState<number>(25)
   const [isPaused, setIsPaused] = useState(false)
+  const [isRinging, setIsRinging] = useState(false)
   const [endTime, setEndtime] = useState<number | null>(null)
   const [remainingSeconds, setRemainingSecond] = useState(0)
   const [remainingMs, setRemainingMs] = useState<number>(0)
+  const hasStartedAlarmRef = useRef(false)
 
   const seconds = minutes * 60
   const isRunning = endTime !== null && !isPaused
@@ -35,6 +39,12 @@ export default function App(): React.JSX.Element {
       setRemainingSecond(second)
       setRemainingMs(ms)
 
+      if (second <= 10 && !hasStartedAlarmRef.current) {
+        hasStartedAlarmRef.current = true
+        startAlarm()
+        setIsRinging(true)
+      }
+
       if (second === 0) {
         setEndtime(null)
       }
@@ -45,7 +55,7 @@ export default function App(): React.JSX.Element {
     const id = setInterval(updateRemaining, intervalMs)
 
     return () => clearInterval(id)
-  }, [endTime, isPaused])
+  }, [endTime, isPaused, startAlarm])
 
   let displayRemaining: number
   if (isPaused) {
@@ -59,6 +69,9 @@ export default function App(): React.JSX.Element {
   const dialRemaining = isPaused || endTime !== null ? remainingMs / 1000 : seconds
 
   function handleStart(): void {
+    stopAlarm()
+    setIsRinging(false)
+    hasStartedAlarmRef.current = false
     const duration = isPaused ? remainingMs : minutes * 60 * 1000
     setEndtime(Date.now() + duration)
     setIsPaused(false)
@@ -66,15 +79,26 @@ export default function App(): React.JSX.Element {
 
   function handlePause(): void {
     if (endTime === null) return
+    stopAlarm()
+    setIsRinging(false)
+    hasStartedAlarmRef.current = false
     const remaining = Math.max(0, endTime - Date.now())
     setRemainingMs(remaining)
     setIsPaused(true)
   }
 
   function handleReset(): void {
+    stopAlarm()
+    setIsRinging(false)
+    hasStartedAlarmRef.current = false
     setEndtime(null)
     setIsPaused(false)
     setRemainingMs(0)
+  }
+
+  function handleStopAlarm(): void {
+    stopAlarm()
+    setIsRinging(false)
   }
 
   return (
@@ -208,16 +232,34 @@ export default function App(): React.JSX.Element {
                 {/* Action buttons */}
                 <div className="mt-3 flex items-center gap-2">
                   {!isRunning && !isPaused && (
-                    <button
-                      onClick={handleStart}
-                      className="rounded-xl bg-[#e26d6d] px-8 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#e26d6d]/20 transition-all hover:bg-[#ea7878] active:scale-95"
-                    >
-                      Start session
-                    </button>
+                    <>
+                      {isRinging && (
+                        <button
+                          onClick={handleStopAlarm}
+                          className="rounded-xl border border-[#e26d6d] bg-[#e26d6d]/20 px-6 py-2.5 text-xs font-semibold text-[#e26d6d] animate-pulse transition-all hover:bg-[#e26d6d]/30 active:scale-95"
+                        >
+                          Stop alarm
+                        </button>
+                      )}
+                      <button
+                        onClick={handleStart}
+                        className="rounded-xl bg-[#e26d6d] px-8 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#e26d6d]/20 transition-all hover:bg-[#ea7878] active:scale-95"
+                      >
+                        Start session
+                      </button>
+                    </>
                   )}
 
                   {isRunning && (
                     <div className="flex items-center gap-2">
+                      {isRinging && (
+                        <button
+                          onClick={handleStopAlarm}
+                          className="rounded-xl border border-[#e26d6d] bg-[#e26d6d]/20 px-4 py-2.5 text-xs font-semibold text-[#e26d6d] animate-pulse transition-all hover:bg-[#e26d6d]/30 active:scale-95"
+                        >
+                          Stop alarm
+                        </button>
+                      )}
                       <button
                         onClick={handlePause}
                         className="rounded-xl bg-[#e26d6d] px-6 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#e26d6d]/20 transition-all hover:bg-[#ea7878] active:scale-95"
