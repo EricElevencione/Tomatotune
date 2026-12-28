@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 
 type Track = Awaited<ReturnType<Window['api']['getTracks']>>[number]
 
@@ -18,12 +18,12 @@ export type PlayerState = {
   currentTime: number
   duration: number
   progress: number
+  seek: (seconds: number) => void
 }
 
-// Global audio element instance for desktop playback
-const audio = new Audio()
-
 export function usePlayer(): PlayerState {
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+
   const [tracks, setTracks] = useState<Track[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
 
@@ -50,6 +50,21 @@ export function usePlayer(): PlayerState {
     currentTrack === null
       ? null
       : 'tomatune://library/' + encodeURIComponent(currentTrack.file_name)
+
+  const seek = (seconds: number): void => {
+    if (!audioRef.current) return
+
+    // Clamp the value between 0 and the audio's total duration
+    const maxDuration =
+      Number.isFinite(audioRef.current.duration) && audioRef.current.duration > 0
+        ? audioRef.current.duration
+        : duration
+    const clampedTime = Math.max(0, Math.min(seconds, maxDuration))
+
+    // Update both the audio element and the React state immediately
+    audioRef.current.currentTime = clampedTime
+    setCurrentTime(clampedTime)
+  }
 
   function togglePlay(): void {
     setIsPlaying((previousIsPlaying) => !previousIsPlaying)
@@ -88,6 +103,21 @@ export function usePlayer(): PlayerState {
   const progress =
     Number.isFinite(duration) && duration > 0 ? Math.max(0, Math.min(1, currentTime / duration)) : 0
 
+  // Create the audio element once and stop it only when App unmounts
+  useEffect(() => {
+    if (audioRef.current === null) {
+      audioRef.current = new Audio()
+    }
+
+    const audio = audioRef.current
+
+    return () => {
+      audio.pause()
+      audio.currentTime = 0
+      audio.src = ''
+    }
+  }, [])
+
   // run after first render
   useEffect(() => {
     let ignore = false
@@ -102,12 +132,16 @@ export function usePlayer(): PlayerState {
   }, [])
 
   useEffect(() => {
-    if (currentSrc === null) return
+    const audio = audioRef.current
+    if (audio === null || currentSrc === null) return
 
     audio.src = currentSrc
   }, [currentSrc])
 
   useEffect(() => {
+    const audio = audioRef.current
+    if (audio === null) return
+
     if (isPlaying) {
       audio.play().catch(() => {})
     } else {
@@ -116,6 +150,9 @@ export function usePlayer(): PlayerState {
   }, [isPlaying, currentSrc])
 
   useEffect(() => {
+    const audio = audioRef.current
+    if (audio === null) return
+
     const handler = (): void => {
       if (tracks.length === 1) {
         audio.currentTime = 0
@@ -134,17 +171,34 @@ export function usePlayer(): PlayerState {
   }, [next, tracks.length])
 
   useEffect(() => {
-    const handler = (): void => {
+    const audio = audioRef.current
+    if (audio === null) return
+
+    const handlerTime = (): void => {
       setCurrentTime(audio.currentTime)
+    }
+
+    const handlerDuration = (): void => {
       setDuration(audio.duration)
     }
 
-    audio.addEventListener('timeupdate', handler)
+    function handlerDurationEvent(): void {
+      if (audio === null) return
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        handlerDuration()
+      } else {
+        setDuration(currentTrack?.duration ?? 0)
+      }
+    }
+
+    audio.addEventListener('timeupdate', handlerTime)
+    audio.addEventListener('loadedmetadata', handlerDurationEvent)
 
     return () => {
-      audio.removeEventListener('timeupdate', handler)
+      audio.removeEventListener('timeupdate', handlerTime)
+      audio.removeEventListener('loadedmetadata', handlerDurationEvent)
     }
-  }, [])
+  }, [currentTrack])
 
   // remove a track from the library, then refresh the list
   async function removeTrack(id: number): Promise<void> {
@@ -152,8 +206,11 @@ export function usePlayer(): PlayerState {
 
     // if we removed the currently playing track, stop playback
     if (currentTrack !== null && currentTrack.id === id) {
-      audio.pause()
-      audio.src = ''
+      const audio = audioRef.current
+      if (audio !== null) {
+        audio.pause()
+        audio.src = ''
+      }
       setIsPlaying(false)
       setCurrentTime(0)
       setDuration(0)
@@ -177,6 +234,7 @@ export function usePlayer(): PlayerState {
     currentTrack,
     currentTime,
     duration,
-    progress
+    progress,
+    seek
   }
 }

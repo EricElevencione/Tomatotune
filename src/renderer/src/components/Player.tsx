@@ -1,25 +1,13 @@
 import React from 'react'
-import { usePlayer, PlayerState } from '../hooks/usePlayer'
-
-function formatPlayerTime(totalSeconds: number): string {
-  const mins = Math.floor(totalSeconds / 60)
-  const secs = Math.floor(totalSeconds % 60)
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
-}
+import { PlayerState } from '../hooks/usePlayer'
+import { formatTime } from '../utils/formatTime'
 
 type PlayerProps = {
-  player?: PlayerState
+  player: PlayerState
   onOpenLibrary?: () => void
 }
 
-export default function Player({
-  player: propPlayer,
-  onOpenLibrary
-}: PlayerProps): React.JSX.Element {
-  // If player is passed as prop from App, use it; otherwise use local hook
-  const localPlayer = usePlayer()
-  const player = propPlayer ?? localPlayer
-
+export default function Player({ player, onOpenLibrary }: PlayerProps): React.JSX.Element {
   const {
     currentTrack,
     isPlaying,
@@ -29,7 +17,7 @@ export default function Player({
     shuffle,
     currentTime,
     duration,
-    progress
+    seek
   } = player
 
   const trackTitle = currentTrack?.title ?? 'No track'
@@ -69,16 +57,20 @@ export default function Player({
 
       {/* Progress bar */}
       <div className="mb-3">
-        <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
-          <div
-            className="h-full rounded-full bg-[#e26d6d] transition-all"
-            style={{ width: `${progress * 100}%` }}
-          />
-        </div>
+        <input
+          type="range"
+          min={0}
+          max={Number.isFinite(duration) && duration > 0 ? duration : 0}
+          step="any"
+          value={currentTime}
+          onChange={(e) => seek(Number(e.target.value))}
+          disabled={!currentTrack}
+          className="h-1 w-full cursor-pointer accent-[#e26d6d] disabled:cursor-default disabled:opacity-40"
+        />
         <div className="mt-1 flex justify-between text-[10px] text-white/30 tabular-nums">
-          <span>{formatPlayerTime(currentTime)}</span>
+          <span>{formatTime(Math.floor(currentTime))}</span>
           <span>
-            {Number.isFinite(duration) && duration > 0 ? formatPlayerTime(duration) : '--:--'}
+            {Number.isFinite(duration) && duration > 0 ? formatTime(Math.floor(duration)) : '--:--'}
           </span>
         </div>
       </div>

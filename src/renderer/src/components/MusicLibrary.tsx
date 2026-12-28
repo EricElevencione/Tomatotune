@@ -1,11 +1,6 @@
 import React, { useState } from 'react'
 import { PlayerState } from '../hooks/usePlayer'
-
-function formatTime(totalSeconds: number): string {
-  const mins = Math.floor(totalSeconds / 60)
-  const secs = Math.floor(totalSeconds % 60)
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
-}
+import { formatTime } from '../utils/formatTime'
 
 type MusicLibraryProps = {
   player: PlayerState
@@ -26,7 +21,7 @@ export default function MusicLibrary({ player, onBack }: MusicLibraryProps): Rea
     removeTrack,
     currentTime,
     duration,
-    progress
+    seek
   } = player
 
   const [search, setSearch] = useState('')
@@ -344,15 +339,23 @@ export default function MusicLibrary({ player, onBack }: MusicLibraryProps): Rea
 
           {/* Progress Slider */}
           <div className="flex w-full items-center gap-2 text-[10px] text-white/40">
-            <span className="w-8 text-right tabular-nums">{formatTime(currentTime)}</span>
-            <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full rounded-full bg-[#e26d6d] transition-all"
-                style={{ width: `${progress * 100}%` }}
-              />
-            </div>
+            <span className="w-8 text-right tabular-nums">
+              {formatTime(Math.floor(currentTime))}
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={Number.isFinite(duration) && duration > 0 ? duration : 0}
+              step="any"
+              value={currentTime}
+              onChange={(e) => seek(Number(e.target.value))}
+              disabled={!currentTrack}
+              className="h-1 flex-1 cursor-pointer accent-[#e26d6d] disabled:cursor-default disabled:opacity-40"
+            />
             <span className="w-8 tabular-nums">
-              {Number.isFinite(duration) && duration > 0 ? formatTime(duration) : '--:--'}
+              {Number.isFinite(duration) && duration > 0
+                ? formatTime(Math.floor(duration))
+                : '--:--'}
             </span>
           </div>
         </div>
